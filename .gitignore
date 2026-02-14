@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.pytest_cache/
+
+# eval artifacts (generated)
+eval/out/
+eval/snapshot.json
+eval/gold/*_baseline_summary.json
+
+# local state / artifacts (do not ship)
+audit_test.json
+core/audit_test.json
+ai/memory_dump.json
+*_memory.json
+growth_memory.json
+semantic_memory.json
+memory_snli_trained.json
+mind_crystals/
+*.pt
+
+# datasets (prefer download scripts; keep tiny samples only)
+data/processed/
+data/snli_1.0_train.jsonl
+data/sample_conversations.json
+
+# benchmarks (generated)
+benchmark/out/

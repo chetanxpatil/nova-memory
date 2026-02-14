@@ -1,0 +1,3 @@
+{"query_id": "q_seed", "query_text": "seed", "expected_hits": ["64d39001-9efa-42ae-ac56-11cb4e770dc5"], "notes": "Should retrieve root seed"}
+{"query_id": "q_alpha", "query_text": "alpha", "expected_hits": ["64d39001-9efa-42ae-ac56-11cb4e770dc5"], "notes": "Should retrieve belief alpha"}
+{"query_id": "q_beta", "query_text": "beta", "expected_hits": ["64d39001-9efa-42ae-ac56-11cb4e770dc5"], "notes": "Should retrieve hypothesis beta"}
