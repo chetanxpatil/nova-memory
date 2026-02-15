@@ -273,6 +273,14 @@ nova/
 
 ---
 
+## Recent Updates
+
+**SHA256 Audit Trail** (Feb 2026)
+- Every interaction now includes hash-verifiable cryptographic hashes
+- Unique interaction IDs, input hashes, state before/after
+- Full audit chain for compliance and debugging
+- See [AUDIT_TRAIL.md](AUDIT_TRAIL.md) for details
+
 ## Use Cases
 
 ### 1. Production RAG Systems

@@ -26,8 +26,10 @@ Om/Lo are used only as *threshold bias* (policy knob), not meaning.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
+import time
 import uuid
 from dataclasses import dataclass, field, asdict
 from typing import Callable, Iterable, Literal, Optional
@@ -41,6 +43,16 @@ GROWTH_PATH = "growth_memory.json"
 
 def clamp01(x: float) -> float:
     return float(max(0.0, min(1.0, x)))
+
+
+def sha256_hash(text: str) -> str:
+    """Generate SHA256 hash of text for audit trail."""
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def generate_interaction_id() -> str:
+    """Generate unique interaction ID."""
+    return str(uuid.uuid4())
 
 
 def walk_nodes(node: "GrowthNode") -> Iterable["GrowthNode"]:
@@ -77,7 +89,7 @@ class LivniumLens:
 
 
 # ---------------------------------------------------------------------
-# Update receipt (deterministic debug truth)
+# Update receipt (deterministic debug truth + audit trail)
 # ---------------------------------------------------------------------
 @dataclass(frozen=True)
 class UpdateReceipt:
@@ -101,6 +113,13 @@ class UpdateReceipt:
 
     conservation_ok: bool
     conservation_delta: float | None
+
+    # Audit trail fields (SHA256 hashing for immutable proof)
+    interaction_id: str              # Unique ID for this interaction
+    input_hash: str                  # SHA256 of input_text
+    timestamp_ms: int                # Unix timestamp in milliseconds
+    state_hash_before: str | None    # Hash of state before operation
+    state_hash_after: str | None     # Hash of state after operation
 
 
 # ---------------------------------------------------------------------
@@ -322,6 +341,7 @@ class GrowthMind:
         self._index_dirty: bool = True
         self.om = LivniumObserver()
         self.lo = LivniumLens()
+        self._last_timestamp_ms = 0
 
         self.merge_threshold = float(merge_threshold)
         self.counter_threshold = float(counter_threshold)
@@ -465,8 +485,25 @@ class GrowthMind:
         # report max absolute drift
         return ok, float(max(abs(d) for d in deltas))
 
+    def compute_state_hash(self) -> str:
+        """Compute SHA256 hash of current tree state for audit trail.
+
+        Returns deterministic hash based on tree structure, node IDs, and text content.
+        """
+        state_repr = json.dumps(self.root.to_dict(), sort_keys=True)
+        return sha256_hash(state_repr)
+
     def think(self, text: str) -> tuple[UpdateReceipt, GrowthNode]:
         """Integrate a new text. Returns (receipt, active_node)."""
+        # Audit trail: capture state before operation
+        state_hash_before = self.compute_state_hash()
+        interaction_id = generate_interaction_id()
+        input_hash = sha256_hash(text)
+        timestamp_ms = int(time.time() * 1000)
+        if hasattr(self, "_last_timestamp_ms") and timestamp_ms <= self._last_timestamp_ms:
+            timestamp_ms = self._last_timestamp_ms + 1
+        self._last_timestamp_ms = timestamp_ms
+
         self.step += 1
         new_lat = self.lattice_fn(text)
 
@@ -533,6 +570,9 @@ class GrowthMind:
                 self._index_dirty = True
                 self._reindex()
 
+        # Audit trail: capture state after operation
+        state_hash_after = self.compute_state_hash()
+
         receipt = UpdateReceipt(
             mode=mode,
             input_text=text,
@@ -550,6 +590,12 @@ class GrowthMind:
             lo_bias=lo_bias,
             conservation_ok=bool(ok),
             conservation_delta=delta,
+            # Audit trail fields
+            interaction_id=interaction_id,
+            input_hash=input_hash,
+            timestamp_ms=timestamp_ms,
+            state_hash_before=state_hash_before,
+            state_hash_after=state_hash_after,
         )
 
         return receipt, active
